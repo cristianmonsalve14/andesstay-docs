@@ -103,6 +103,26 @@ Kanban: [AndesStay — Kanban](https://github.com/users/cristianmonsalve14/proje
 
 En EC2/compose del equipo el BFF suele publicarse en **8080**. No commitear URLs de lab personales en `main` del frontend.
 
+### Lab local en Windows (BFF en 8083)
+
+En el PC de Cristian el puerto **8080** lo ocupa el servicio de Windows **Jenkins**, por eso el BFF local corre en **8083**. Esta configuración es solo local y **no se commitea**: en `main` y en EC2 el BFF sigue en 8080.
+
+| Paso | Qué hacer |
+| --- | --- |
+| 1. Infra en Docker | `cd andesstay-infra/apps && docker compose up -d` (Postgres, Zookeeper, Kafka, RabbitMQ 1 y 2, reservations en 8082) |
+| 2. Catálogo (8081) | En `andesstay-ms-catalog`: `mvn -q spring-boot:run` |
+| 3. BFF (8083) | En `andesstay-ms-bff`: definir `SERVER_PORT=8083`, `SECURITY_MODE=azure`, `AZURE_ISSUER_URI`, `AZURE_AUDIENCE`, `MS_CATALOG_URL=http://localhost:8081`, `MS_RESERVATIONS_URL=http://localhost:8082` (los valores están en `scripts/run-azure.ps1`) y ejecutar `mvn -q spring-boot:run`. Si `mvnw` falla con «powershell no se reconoce», usar `mvn` directo |
+| 4. Frontend `apiUrl` | En `andesstay-frontend/src/environments/environment.ts` poner `apiUrl: 'http://localhost:8083/api'` **sin commitear** (queda guardado como stash «local env» / «env local»; para volver a `main`: `git checkout -- src/environments/environment.ts`) |
+| 5. Frontend | En `andesstay-frontend`: `npm start` → `http://localhost:4200` (redirect URI ya registrado en Entra ID) |
+
+Comprobación rápida: `GET http://localhost:8083/api/health` → 200 y `GET http://localhost:8083/api/me` sin token → 401.
+
+Avisos:
+
+- `ms-notify` usa `8083` por defecto: si se levanta junto al BFF local, darle otro `SERVER_PORT`.
+- `ms-audit` (8084) y `ms-rabbit-admin` (8085) son opcionales para el login y el catálogo.
+- El dominio de la EC2 (`https://54-211-241-28.sslip.io`) requiere registrar ese URI como **Single-page application** en Entra ID (ya hecho el 27-11-2026); la EC2 debe estar encendida.
+
 ## Roles → acceso (Caso 5 / producto)
 
 | Rol | Catálogo | Reservas | Auditoría |
