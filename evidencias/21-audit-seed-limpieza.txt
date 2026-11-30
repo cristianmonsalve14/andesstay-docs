@@ -1,0 +1,36 @@
+EVIDENCIA 21 - Auditoria: seed duplicado corregido y limpiado (EC2)
+Fecha: 2026-11-30
+Entorno: EC2 (andesstay-ms-audit + andesstay-postgres), panel https://54-211-241-28.sslip.io/auditoria con rol Admin
+
+PROBLEMA
+- application.properties de ms-audit tiene spring.sql.init.mode=always, por lo que data.sql se ejecutaba en cada arranque.
+- data.sql insertaba 20 filas sin condicion en una base persistente: cada reinicio las duplicaba.
+- El panel mostraba "Incidencias 42 / 28 por revisar" (3 y 2 reales, multiplicados por 14) y cada evento repetido ~14 veces.
+
+CORRECCION (codigo)
+- andesstay-ms-audit PR #5: data.sql usa INSERT ... SELECT ... WHERE NOT EXISTS (SELECT 1 FROM audit_event).
+  https://github.com/RolandoLillo/andesstay-ms-audit/pull/5
+- andesstay-ms-audit PR #6: alinea main con master.
+  https://github.com/RolandoLillo/andesstay-ms-audit/pull/6
+- Verificacion previa del SQL en un Postgres 16 desechable: 3 ejecuciones seguidas dejan 20 filas.
+
+DESPLIEGUE Y LIMPIEZA EN LA EC2 (ejecutado por Hector Olivares, aprobado por Cristian Monsalve)
+- git log del repo ms-audit en la EC2: 526c65e (HEAD -> master, origin/master) fix(audit): sembrar datos de ejemplo solo si audit_event esta vacia (#5)
+- Imagen andesstay/ms-audit:latest reconstruida y contenedor andesstay-ms-audit arrancado.
+- Antes de limpiar (total / unicos):
+   total | unicos
+  -------+--------
+     281 |     21
+  (281 = 14 copias x 20 filas del seed + 1 evento real de Kafka)
+- Respaldo previo (conservado): /home/ec2-user/audit_event_backup_20261130_0554.sql (38K)
+- Limpieza (se conserva la fila de menor id de cada grupo repetido): DELETE 260
+- Despues de limpiar:
+   total | unicos
+  -------+--------
+      21 |     21
+- Prueba del arreglo: tras `docker restart andesstay-ms-audit` el total sigue en 21 (el seed ya no se reinserta).
+
+RESULTADO EN EL PANEL (rol Admin, 30-11-2026 02:56)
+- Incidencias: 3, "2 por revisar" (antes 42 y 28)
+- Señal de atencion: "Incidencias abiertas: 3 casos"
+- Historial: 21 eventos, cada uno una sola vez (20 del seed + 1 reserva creada por el Cliente via Kafka)
