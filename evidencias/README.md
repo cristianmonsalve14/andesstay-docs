@@ -44,6 +44,7 @@ El código de EP3 está en `main`. Falta el PNG de cada demo:
 | `18-panel-auditoria.png` | Panel `/auditoria` con un usuario Auditor o Admin | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
 | `19-kafka-auditoria.png` | Crear/cambiar una reserva y ver el evento nuevo en `GET /api/audit/events` (prueba de punta a punta) | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
 | `20-gateway-curls.png` | Resultados reales contra el Gateway: health 200, `/api/me` 401 y 200, catálogo con Cliente 403, ruta inexistente 404 | [infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14) |
+| `21-audit-seed-limpieza.txt` | Seed duplicado de auditoría corregido y limpiado en la EC2 (281 → 21 filas; el panel pasa de 42 a 3 incidencias) | [audit#5](https://github.com/RolandoLillo/andesstay-ms-audit/pull/5), [audit#6](https://github.com/RolandoLillo/andesstay-ms-audit/pull/6) · **subida** |
 
 Notas:
 - `13-dlq` demuestra el camino de **error no recuperable** (mensaje inválido → DLQ directo). Los **reintentos** ante un error recuperable solo se ejercitan en los tests (`17`): hoy ningún sender real lanza `RecoverableDeliveryException`.
