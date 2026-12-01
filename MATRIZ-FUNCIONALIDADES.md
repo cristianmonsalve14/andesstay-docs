@@ -5,7 +5,7 @@
 
 Estados: `implementada` | `parcial` | `no implementada`
 
-Última actualización: 2026-10-27
+Última actualización: 2026-12-01
 
 ---
 
@@ -27,9 +27,9 @@ Estados: `implementada` | `parcial` | `no implementada`
 | ID | Funcionalidad | Estado | Componente | Evidencia |
 | --- | --- | --- | --- | --- |
 | F09 | BFF valida JWT (issuer, audience, firma, exp) | implementada | andesstay-ms-bff | Repo Héctor; endpoint `GET /api/me` → 401 sin token |
-| F10 | Autorización por rol (401 / 403) | implementada | andesstay-ms-bff | Cliente → `GET /api/catalog/**` = 403; ver evidencias |
+| F10 | Autorización por rol (401 / 403) | implementada | andesstay-ms-bff | Sin token → 401. Cliente `GET /api/catalog/**` = **200** ([bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47), verificado en EC2 01-12-2026). 403 de demo: Cliente → `POST /api/catalog/**` o Cliente → `GET /api/audit/**`; Auditor → catálogo 403. `RoleAccessTest` |
 | F11 | Proxy BFF → catálogo / reservas | implementada | andesstay-ms-bff | Consumo desde Angular vía `/api/...` |
-| F12 | Catálogo: listar unidades (tarifa, disponibilidad) | implementada | catalog + frontend | [frontend#16](https://github.com/cristianmonsalve14/andesstay-frontend/issues/16), MS catalog |
+| F12 | Catálogo: listar unidades (tarifa, disponibilidad) | implementada | catalog + frontend + BFF | [frontend#16](https://github.com/cristianmonsalve14/andesstay-frontend/issues/16); Cliente puede listar tras [bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47) |
 | F13 | Catálogo: Admin crea/edita unidades | implementada | catalog + frontend | [frontend#16](https://github.com/cristianmonsalve14/andesstay-frontend/issues/16); Operador solo consulta |
 | F14 | Reservas: listar / crear / cambiar estado por rol | implementada | reservations + frontend | [frontend#15](https://github.com/cristianmonsalve14/andesstay-frontend/issues/15) |
 | F15 | Reservas enrich (`unitName`, `guests`, `customerName`) | implementada | ms-reservations + frontend | [reservations#11](https://github.com/RolandoLillo/andesstay-ms-reservations/pull/11) |
@@ -47,7 +47,7 @@ Estados: `implementada` | `parcial` | `no implementada`
 | ID | Funcionalidad | Estado | Componente | Evidencia |
 | --- | --- | --- | --- | --- |
 | F19 | Docker Compose de apps (BFF, catalog, reservations, …) | implementada | andesstay-infra | [infra#9](https://github.com/RolandoLillo/andesstay-infra/pull/9) |
-| F20 | API Gateway JWT + CORS (lab / EC2) | parcial | andesstay-infra / AWS | Plantilla en `main` con rutas explícitas, JWT, audience sin `api://` y reenvío de la ruta completa ([infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14)). **Parcial.** Verificado el 30-11-2026 contra el Gateway real (`lmv59t05gg`, stage `prod`) y la EC2: `/api/health` 200, `/api/me`, `/api/audit/timeline` y `/api/catalog/units` sin token 401, ruta inexistente 404, preflight CORS desde `https://54-211-241-28.sslip.io` 200 con `access-control-allow-origin` (BFF: [bff#46](https://github.com/HeOlivares/andesstay-ms-bff/pull/46), compose: [infra#23](https://github.com/RolandoLillo/andesstay-infra/pull/23)) y sesión Admin operativa (dashboard y panel `/auditoria`). **Falta**: catálogo con Cliente → 403 en la EC2 (captura `20`) |
+| F20 | API Gateway JWT + CORS (lab / EC2) | parcial | andesstay-infra / AWS | Plantilla en `main` ([infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14)). Verificado 30-11-2026: health 200, sin token 401, 404 de ruta desconocida, preflight CORS sslip 200 ([bff#46](https://github.com/HeOlivares/andesstay-ms-bff/pull/46), [infra#23](https://github.com/RolandoLillo/andesstay-infra/pull/23)), Admin operativo. Cliente **ve catálogo** tras redeploy BFF (#47) el 01-12-2026. **Falta** captura `20` de 403 por rol en EC2 (p. ej. Cliente → `POST /api/catalog/**` o Cliente → auditoría), no el listado de cabañas |
 | F21 | Frontend consume solo Gateway/BFF (no MS directo) | implementada | andesstay-frontend | Todas las llamadas HTTP salen de [`bff-api.service.ts`](https://github.com/cristianmonsalve14/andesstay-frontend/blob/main/src/app/api/bff-api.service.ts) con `${environment.apiUrl}/...` (`apiUrl` → `/api`, ver [`environment.ts`](https://github.com/cristianmonsalve14/andesstay-frontend/blob/main/src/environments/environment.ts)); el navegador no llama a catálogo, reservas ni audit directamente |
 
 ## EP3 — RabbitMQ / mensajería
@@ -63,6 +63,13 @@ Estados: `implementada` | `parcial` | `no implementada`
 | F28 | MS administrador REST (crear/eliminar colas, exchanges, bindings) | implementada | ms-rabbit-admin | [rabbit-admin#7](https://github.com/HeOlivares/andesstay-ms-rabbit-admin/pull/7) — `/api/queues`, `/api/exchanges`, `/api/bindings`; 404 al borrar un recurso inexistente en [rabbit-admin#9](https://github.com/HeOlivares/andesstay-ms-rabbit-admin/pull/9) |
 | F29 | `RabbitAdminService` + validación de entrada | implementada | ms-rabbit-admin | [rabbit-admin#3](https://github.com/HeOlivares/andesstay-ms-rabbit-admin/pull/3) + [#7](https://github.com/HeOlivares/andesstay-ms-rabbit-admin/pull/7) — servicio + DTO `@Valid` → 400; 404 en [#9](https://github.com/HeOlivares/andesstay-ms-rabbit-admin/pull/9) |
 
+## EP3 — Kafka admin (interno)
+
+| ID | Funcionalidad | Estado | Componente | Evidencia |
+| --- | --- | --- | --- | --- |
+| F31 | MS administrador Kafka REST (topics + consumer groups), sin auth / sin Gateway | parcial | andesstay-ms-kafka-admin | Código en `main` ([kafka-admin#1](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/1), [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2)): puerto **8086**, solo `backend-net`, H-05 describe. **Parcial** hasta estar en el `compose.yml` del equipo y poder describir un tópico en la EC2 (PR de Rolando) |
+| F32 | Describe de tópicos reservados y lag por partición (H-05) | parcial | andesstay-ms-kafka-admin | Merge `968dcbd`; IT Testcontainers en verde. **Parcial** hasta prueba real contra el clúster EC2 / Kafka UI (compose + despliegue) |
+
 ## Reportes (fuera de EP3 inmediato)
 
 | ID | Funcionalidad | Estado | Componente | Evidencia |
@@ -75,17 +82,17 @@ Estados: `implementada` | `parcial` | `no implementada`
 
 | Estado | Cantidad | Notas |
 | --- | --- | --- |
-| implementada | 28 | F01–F19, F21–F29 (F20 parcial no cuenta) |
-| parcial | 1 | F20 |
+| implementada | 28 | F01–F19, F21–F29 (F20, F31 y F32 parcial no cuentan) |
+| parcial | 3 | F20, F31, F32 |
 | no implementada | 1 | F30 (reportes; fuera de EP3 inmediato) |
 
 Fórmula de la rúbrica: (funcionalidades implementadas y operativas ÷ total del alcance) × 100.
 
 | Total considerado | Cálculo | Resultado |
 | --- | --- | --- |
-| Alcance EP3 (F01–F29) | 28 ÷ 29 | **96,6 %** |
-| Todas las filas de la matriz (F01–F30) | 28 ÷ 30 | **93,3 %** |
+| Alcance EP3 con Kafka admin (F01–F29 + F31–F32) | 28 ÷ 31 | **90,3 %** |
+| Todas las filas de la matriz (F01–F32) | 28 ÷ 32 | **87,5 %** |
 
-En ambos casos supera el 90 % que pide la rúbrica. Tomando el total más exigente (30), el mínimo es 27 filas implementadas: el margen es de **1 fila**. Por eso cada fila `implementada` debe mantener evidencia verificable.
+Con el alcance EP3 (31) sigue ≥ 90 %. Con el total de 32 filas queda **bajo** el 90 % hasta cerrar al menos una parcial (p. ej. F20 o F31). Cada fila `implementada` debe mantener evidencia verificable.
 
-**Pendiente:** F20 pasa a `implementada` solo cuando exista la prueba real del Gateway en AWS (ver su fila). Capturas de ejecución de EP3 en `evidencias/` (clúster, publicar/consumir, DLQ, administrador 201/400/404, panel de auditoría).
+**Pendiente:** F20 → captura `20` de **403 por rol** en EC2. F31/F32 → compose de `ms-kafka-admin` + describe en EC2. Capturas EP3 en `evidencias/` (Rabbit, Kafka admin, panel auditoría).

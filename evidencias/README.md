@@ -12,10 +12,10 @@ Capturas y pruebas verificables para [docs#3](https://github.com/cristianmonsalv
 | `02-token-claims.png` | Dashboard con rol y petición `me` → 200 en Network | subida |
 | `03-api-me-200.png` | `GET /api/me` → 200 (Admin) | subida |
 | `04-sin-token-401.png` | Sin Bearer → 401 | subida |
-| `05-cliente-catalog-403.png` | Cliente + `GET /api/catalog/units` → 403 | **reemplazar**: la captura actual imprime el Bearer completo en la consola (repo público) |
+| `05-cliente-catalog-403.png` | Cliente + acción prohibida → 403 (p. ej. `POST /api/catalog/units` o `GET /api/audit/**`). Ya **no** es el GET del catálogo ([bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47)) | **reemplazar**: la captura actual es del GET units (obsoleto) y además imprime el Bearer |
 | `06-logout.png` | Cierre de sesión Microsoft / post-logout | subida |
 
-**Regla para las capturas:** nunca imprimir el token en la consola. Para mostrar el 403 usar **DevTools → Network** (petición `units` → Headers/Response) y, si el `Authorization` aparece, taparlo antes de guardar la imagen.
+**Regla para las capturas:** nunca imprimir el token en la consola. Para el 403 usar **DevTools → Network** (petición fallida → Headers/Response) y tapar `Authorization` si aparece.
 
 La evidencia de código/PR de la matriz sigue siendo la base; las capturas cierran el criterio visual del issue #3.
 
@@ -24,7 +24,7 @@ La evidencia de código/PR de la matriz sigue siendo la base; las capturas cierr
 1. Frontend: `http://localhost:4200` · BFF: `http://localhost:8083` (en lab Windows; en compose/EC2 suele ser `8080`).
 2. Incógnito sin login → `GET http://localhost:8083/api/me` → **401**.
 3. Login Admin → Dashboard → Network `/api/me` → **200** + roles.
-4. Login Cliente → intentar catálogo → BFF **403** (mirarlo en Network, no en la consola con el token).
+4. Login Cliente → Catálogo debe listar cabañas (**200**). Para el 403: intentar crear unidad o abrir auditoría (Network, sin token en consola).
 5. Cerrar sesión → captura logout.
 
 ## Checklist EP3 (Rabbit, Kafka y Gateway) — capturas runtime (pendientes)
@@ -43,7 +43,8 @@ El código de EP3 está en `main`. Falta el PNG de cada demo:
 | `17-retry-ack.png` | Salida de `mvn test -Dtest=ReliableDeliveryTest` con `RETRY attempt=1/3 … 3/3`, `NACK … reasonKind=exhausted` y los 11 tests en verde | [notify#18](https://github.com/HeOlivares/andesstay-ms-notify/pull/18) |
 | `18-panel-auditoria.png` | Panel `/auditoria` con un usuario Auditor o Admin | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
 | `19-kafka-auditoria.png` | Crear/cambiar una reserva y ver el evento nuevo en `GET /api/audit/events` (prueba de punta a punta) | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
-| `20-gateway-curls.png` | Resultados reales contra el Gateway: health 200, `/api/me` 401 y 200, catálogo con Cliente 403, ruta inexistente 404 | [infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14) |
+| `20-gateway-curls.png` | Gateway: health 200, `/api/me` 401, ruta inexistente 404, y **403 por rol** (p. ej. Cliente → `POST /api/catalog/**` o Cliente → audit). Cliente `GET` catálogo = 200 tras [bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47) | [infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14) |
+| `22-kafka-admin-describe.png` | `GET /api/topics/reservations.events` y/o `GET /api/consumer-groups/{id}` desde red interna (8086; no Gateway) | [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2) · pendiente compose/EC2 |
 | `21-audit-seed-limpieza.txt` | Seed duplicado de auditoría corregido y limpiado en la EC2 (281 → 21 filas; el panel pasa de 42 a 3 incidencias) | [audit#5](https://github.com/RolandoLillo/andesstay-ms-audit/pull/5), [audit#6](https://github.com/RolandoLillo/andesstay-ms-audit/pull/6) · **subida** |
 
 Notas:
