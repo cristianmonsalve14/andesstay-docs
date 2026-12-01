@@ -1,8 +1,8 @@
 # Arquitectura AndesStay (v2)
 
-Alcance operativo: login Azure AD, JWT (Gateway + BFF), microservicios de dominio detrás del BFF, panel de auditoría alimentado por eventos Kafka, y mensajería RabbitMQ (publicador en reservations, consumidores en notify y microservicio administrador).
+Alcance operativo: login Azure AD, JWT (Gateway + BFF), microservicios de dominio detrás del BFF, panel de auditoría alimentado por eventos Kafka, mensajería RabbitMQ (publicador en reservations, consumidores en notify y microservicio administrador), y un administrador REST interno de Kafka aparte del de Rabbit.
 
-El navegador **solo** habla con Azure AD (login) y con el **API Gateway / BFF** (`/api`). Nunca llama directo a catálogo, reservas, audit ni notify.
+El navegador **solo** habla con Azure AD (login) y con el **API Gateway / BFF** (`/api`). Nunca llama directo a catálogo, reservas, audit, notify ni a los administradores de mensajería.
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,7 @@ flowchart LR
   RMQ[RabbitMQ]
   NTF[Notify]
   ADM[Rabbit admin]
+  KADM[Kafka admin]
 
   U --> FE
   FE -->|login PKCE| AAD
@@ -32,6 +33,7 @@ flowchart LR
   RES -.->|cmd.direct / cmd.topic| RMQ
   RMQ --> NTF
   ADM -.->|crea/elimina colas, exchanges, bindings| RMQ
+  KADM -.->|describe topics / consumer groups| KFK
 ```
 
 ## Flujo JWT (resumen)
@@ -71,6 +73,18 @@ Detalle de nombres: [notify README](https://github.com/HeOlivares/andesstay-ms-n
 3. El panel `/auditoria` lee `GET /api/audit/events` y `GET /api/audit/metrics` a través del BFF (solo roles Auditor y Admin).
 4. Las métricas se calculan sobre la tabla `reservations` de la base compartida: `ms-audit` necesita que `ms-reservations` ya haya creado el esquema.
 
+## Administrador Kafka (interno)
+
+`andesstay-ms-kafka-admin` (puerto **8086**, Java 21 / Spring Boot 3.4.3, paquete `cl.duoc.andesstay.kafkaadmin`) es un microservicio **aparte** de `andesstay-ms-rabbit-admin`: un proceso administra un solo broker; Kafka caído no tumba la administración de Rabbit.
+
+- **Sin autenticación propia.** No se publica en el host de la EC2, no entra a `gateway-net` y **no** tiene ruta en el API Gateway. Solo se usa desde `backend-net`.
+- API: `POST/GET/DELETE /api/topics`, `GET /api/topics/{name}`, `GET /api/consumer-groups/{groupId}`, `GET /api/health`.
+- `GET /api/topics/{name}`: `name`, `partitions`, `replicationFactor`, `retentionMs`, `cleanupPolicy`. Se pueden describir `reservations.events` y `reservations.activity`; esos nombres están **prohibidos solo** en `POST` y `DELETE`.
+- `GET /api/consumer-groups/{groupId}`: `groupId`, `state`, `members` y `assignments` (`topic`, `partition`, `lag`). Lag = log-end − offset comprometido (si no hay offset, lag = log-end).
+- Códigos: 400 nombre inválido; 404 recurso inexistente; 503 Kafka caído (`{"error":"kafka is unavailable"}`, sin mensaje del cliente).
+- En `main`: revisión base [kafka-admin#1](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/1) (`bce1836`) + H-05 describe [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2) (`968dcbd`).
+- **Pendiente de infra (Rolando):** agregar el servicio al `compose.yml` del equipo (imagen `andesstay/ms-kafka-admin:latest`, `KAFKA_BOOTSTRAP_SERVERS` a los brokers, solo `backend-net`, health en `:8086`). La comparación de grupos `audit-timeline` / `notify-activity` contra Kafka UI en EC2 queda para cuando el clúster y esos consumidores estén operativos.
+
 ## Repositorios
 
 | Componente | Repo | Dueño |
@@ -81,6 +95,7 @@ Detalle de nombres: [notify README](https://github.com/HeOlivares/andesstay-ms-n
 | Catálogo | [andesstay-ms-catalog](https://github.com/HeOlivares/andesstay-ms-catalog) | Héctor |
 | Notify | [andesstay-ms-notify](https://github.com/HeOlivares/andesstay-ms-notify) | Héctor |
 | Rabbit admin | [andesstay-ms-rabbit-admin](https://github.com/HeOlivares/andesstay-ms-rabbit-admin) | Héctor |
+| Kafka admin | [andesstay-ms-kafka-admin](https://github.com/HeOlivares/andesstay-ms-kafka-admin) | Héctor |
 | Reservas | [andesstay-ms-reservations](https://github.com/RolandoLillo/andesstay-ms-reservations) | Rolando |
 | Audit | [andesstay-ms-audit](https://github.com/RolandoLillo/andesstay-ms-audit) | Rolando |
 | Infra / Gateway | [andesstay-infra](https://github.com/RolandoLillo/andesstay-infra) | Rolando |
@@ -100,6 +115,7 @@ Kanban: [AndesStay — Kanban](https://github.com/users/cristianmonsalve14/proje
 | Notify health | `GET /api/notify/health` (puerto `8083` en compose; en el lab local puede chocar con el BFF si ambos usan `8083`) |
 | RabbitMQ AMQP / UI | `5672` / `15672` (clúster `rabbitmq-1` + `rabbitmq-2` en `compose.yml`) |
 | Rabbit admin | `http://localhost:8085/api/queues` (se ejecuta aparte; no está en `compose.yml`) |
+| Kafka admin | `http://localhost:8086/api/topics` (compose local del repo; en EC2 solo `backend-net`, sin publicar puerto) |
 
 En EC2/compose del equipo el BFF suele publicarse en **8080**. No commitear URLs de lab personales en `main` del frontend.
 
@@ -120,7 +136,7 @@ Comprobación rápida: `GET http://localhost:8083/api/health` → 200 y `GET htt
 Avisos:
 
 - `ms-notify` usa `8083` por defecto: si se levanta junto al BFF local, darle otro `SERVER_PORT`.
-- `ms-audit` (8084) y `ms-rabbit-admin` (8085) son opcionales para el login y el catálogo.
+- `ms-audit` (8084), `ms-rabbit-admin` (8085) y `ms-kafka-admin` (8086) son opcionales para el login y el catálogo.
 - El dominio de la EC2 (`https://54-211-241-28.sslip.io`) requiere registrar ese URI como **Single-page application** en Entra ID (ya hecho el 27-11-2026); la EC2 debe estar encendida.
 
 ## Roles → acceso (Caso 5 / producto)
@@ -129,8 +145,8 @@ Avisos:
 | --- | --- | --- | --- |
 | Admin | ver + crear/editar | ver + crear + estado | sí |
 | Operador | ver | ver + crear + estado | no |
-| Cliente | 403 en BFF (no opera catálogo) | ver propias + crear | no |
-| Auditor | no opera | no opera | sí |
+| Cliente | ver (`GET`); crear/editar unidad → 403 | ver propias + crear | no (403) |
+| Auditor | no opera (403) | no opera | sí |
 
 ## Matriz y evidencias
 
