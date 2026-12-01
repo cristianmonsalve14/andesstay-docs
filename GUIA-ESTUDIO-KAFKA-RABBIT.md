@@ -109,17 +109,19 @@ Si el profe dice “latencia”, responde: **casi en tiempo real (ms)**; si dice
 
 ## En AndesStay (para amarrar la respuesta)
 
-- **Kafka:** auditoría — `ms-reservations` publica eventos de reserva → topic → `ms-audit` consume y guarda. Sirve para historial (“qué pasó”).
-- **RabbitMQ:** comandos asíncronos — email, housekeeping, voucher, cabaña lista. Sirve para trabajo (“haz esto”).
-- Clúster Rabbit: `rabbitmq-1` + `rabbitmq-2`.
-- Kafka en compose: broker (+ Zookeeper en el stack del lab).
+- **Kafka — dos tópicos:**
+  - `reservations.events` → lo consume **auditoría** (`ms-audit`). Retención **7 días** (`604800000`), `cleanup.policy=delete`.
+  - `reservations.activity` → lo consume **notify** (grupo `notify-activity`). Retención **24 h** (`86400000`), `cleanup.policy=delete`.
+- El productor del segundo tópico es el PR #18 de `andesstay-ms-reservations` (**aún sin merge**). Hasta entonces `NOTIFY_KAFKA_AUTO_STARTUP` sigue en **false**.
+- **Clúster Kafka (compose del equipo):** 3 Zookeeper + 3 brokers.
+- **RabbitMQ:** comandos asíncronos — email, housekeeping, voucher. **Cabaña lista** (`cabin.ready`) sigue en Rabbit: exchange `cmd.direct`, routing `cabin.ready`, cola `q.cmd.cabin.ready`. Clúster `rabbitmq-1` + `rabbitmq-2`.
 - Entrega Kafka: **al menos una vez** → puede haber eventos duplicados en audit si reenvían (ver `GUION-PRESENTACION.md`).
 
 ---
 
 ## Mini ensayo oral (30–40 s)
 
-> “En AndesStay usamos Rabbit para tareas: confirmar reserva dispara comandos a colas. Kafka lo usamos para eventos de dominio: cada cambio de reserva queda en un topic y auditoría lo consume. Un broker es el servidor; varios forman un cluster; las réplicas son copias de particiones para no perder datos. Kafka retiene el log unos 7 días por defecto; Rabbit entrega a la cola y el mensaje se consume. Si subo mucho el factor de réplica sin brokers suficientes, el cluster no sostiene el topic.”
+> “En AndesStay usamos Rabbit para tareas: al confirmar una reserva se publican comandos a colas; cabin.ready también va por Rabbit. En Kafka hay dos tópicos: reservations.events lo consume auditoría (retención 7 días) y reservations.activity lo consume notify (retención 24 horas). El clúster de laboratorio tiene tres Zookeeper y tres brokers. Un broker es el servidor; las réplicas son copias de particiones. Si el factor de réplica supera el número de brokers, el topic no se sostiene. Hoy el listener Kafka de notify sigue apagado hasta que el productor de activity esté mergeado y desplegado.”
 
 ---
 

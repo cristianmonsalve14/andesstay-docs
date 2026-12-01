@@ -67,8 +67,8 @@ Estados: `implementada` | `parcial` | `no implementada`
 
 | ID | Funcionalidad | Estado | Componente | Evidencia |
 | --- | --- | --- | --- | --- |
-| F31 | MS administrador Kafka REST (topics + consumer groups), sin auth / sin Gateway | implementada | andesstay-ms-kafka-admin | Puerto **8086**, solo `backend-net`. [kafka-admin#1](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/1) (503 si Kafka caído, bind local, Dockerfile health) + [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2) H-05: `GET /api/topics/{name}`, `GET /api/consumer-groups/{groupId}`; reserved `reservations.events` / `reservations.activity` solo en POST/DELETE. Compose del equipo **pendiente** (PR de Rolando) |
-| F32 | Describe de tópicos reservados y lag por partición (H-05) | implementada | andesstay-ms-kafka-admin | Merge `968dcbd`; IT Testcontainers (50 tests). Prueba contra clúster EC2 / Kafka UI pendiente de despliegue |
+| F31 | MS administrador Kafka REST (topics + consumer groups), sin auth / sin Gateway | parcial | andesstay-ms-kafka-admin | Código en `main` ([kafka-admin#1](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/1), [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2)): puerto **8086**, solo `backend-net`, H-05 describe. **Parcial** hasta estar en el `compose.yml` del equipo y poder describir un tópico en la EC2 (PR de Rolando) |
+| F32 | Describe de tópicos reservados y lag por partición (H-05) | parcial | andesstay-ms-kafka-admin | Merge `968dcbd`; IT Testcontainers en verde. **Parcial** hasta prueba real contra el clúster EC2 / Kafka UI (compose + despliegue) |
 
 ## Reportes (fuera de EP3 inmediato)
 
@@ -82,17 +82,17 @@ Estados: `implementada` | `parcial` | `no implementada`
 
 | Estado | Cantidad | Notas |
 | --- | --- | --- |
-| implementada | 30 | F01–F19, F21–F29, F31–F32 (F20 parcial no cuenta) |
-| parcial | 1 | F20 |
+| implementada | 28 | F01–F19, F21–F29 (F20, F31 y F32 parcial no cuentan) |
+| parcial | 3 | F20, F31, F32 |
 | no implementada | 1 | F30 (reportes; fuera de EP3 inmediato) |
 
 Fórmula de la rúbrica: (funcionalidades implementadas y operativas ÷ total del alcance) × 100.
 
 | Total considerado | Cálculo | Resultado |
 | --- | --- | --- |
-| Alcance EP3 con Kafka admin (F01–F29 + F31–F32) | 30 ÷ 31 | **96,8 %** |
-| Todas las filas de la matriz (F01–F32) | 30 ÷ 32 | **93,8 %** |
+| Alcance EP3 con Kafka admin (F01–F29 + F31–F32) | 28 ÷ 31 | **90,3 %** |
+| Todas las filas de la matriz (F01–F32) | 28 ÷ 32 | **87,5 %** |
 
-En ambos casos supera el 90 % que pide la rúbrica. Cada fila `implementada` debe mantener evidencia verificable.
+Con el alcance EP3 (31) sigue ≥ 90 %. Con el total de 32 filas queda **bajo** el 90 % hasta cerrar al menos una parcial (p. ej. F20 o F31). Cada fila `implementada` debe mantener evidencia verificable.
 
-**Pendiente:** F20 → `implementada` con captura `20` de **403 por rol** en EC2 (no el listado Cliente del catálogo). Compose de `ms-kafka-admin` en infra (Rolando). Capturas EP3 en `evidencias/` (Rabbit, Kafka admin, panel auditoría).
+**Pendiente:** F20 → captura `20` de **403 por rol** en EC2. F31/F32 → compose de `ms-kafka-admin` + describe en EC2. Capturas EP3 en `evidencias/` (Rabbit, Kafka admin, panel auditoría).
