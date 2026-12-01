@@ -47,7 +47,7 @@ Estados: `implementada` | `parcial` | `no implementada`
 | ID | Funcionalidad | Estado | Componente | Evidencia |
 | --- | --- | --- | --- | --- |
 | F19 | Docker Compose de apps (BFF, catalog, reservations, …) | implementada | andesstay-infra | [infra#9](https://github.com/RolandoLillo/andesstay-infra/pull/9) |
-| F20 | API Gateway JWT + CORS (lab / EC2) | parcial | andesstay-infra / AWS | Plantilla en `main` ([infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14)). Verificado 30-11-2026: health 200, sin token 401, 404 de ruta desconocida, preflight CORS sslip 200 ([bff#46](https://github.com/HeOlivares/andesstay-ms-bff/pull/46), [infra#23](https://github.com/RolandoLillo/andesstay-infra/pull/23)), Admin operativo. Cliente **ve catálogo** tras redeploy BFF (#47) el 01-12-2026. **Falta** captura `20` de 403 por rol en EC2 (p. ej. Cliente → `POST /api/catalog/**` o Cliente → auditoría), no el listado de cabañas |
+| F20 | API Gateway JWT + CORS (lab / EC2) | implementada | andesstay-infra / AWS | Plantilla en `main` ([infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14)). EC2 01-12-2026 (`54-211-241-28.sslip.io` → Gateway): health **200**, `/api/me` sin token **401**, Cliente `GET` catálogo **200**, Cliente `POST` catálogo **403**, Cliente `GET` audit **403** ([evidencias/05](evidencias/05-cliente-catalog-403.png), [evidencias/20](evidencias/20-gateway-curls.png)). CORS sslip ya verificado ([bff#46](https://github.com/HeOlivares/andesstay-ms-bff/pull/46), [infra#23](https://github.com/RolandoLillo/andesstay-infra/pull/23)) |
 | F21 | Frontend consume solo Gateway/BFF (no MS directo) | implementada | andesstay-frontend | Todas las llamadas HTTP salen de [`bff-api.service.ts`](https://github.com/cristianmonsalve14/andesstay-frontend/blob/main/src/app/api/bff-api.service.ts) con `${environment.apiUrl}/...` (`apiUrl` → `/api`, ver [`environment.ts`](https://github.com/cristianmonsalve14/andesstay-frontend/blob/main/src/environments/environment.ts)); el navegador no llama a catálogo, reservas ni audit directamente |
 
 ## EP3 — RabbitMQ / mensajería
@@ -82,17 +82,17 @@ Estados: `implementada` | `parcial` | `no implementada`
 
 | Estado | Cantidad | Notas |
 | --- | --- | --- |
-| implementada | 28 | F01–F19, F21–F29 (F20, F31 y F32 parcial no cuentan) |
-| parcial | 3 | F20, F31, F32 |
+| implementada | 29 | F01–F29 (F31 y F32 parcial no cuentan) |
+| parcial | 2 | F31, F32 |
 | no implementada | 1 | F30 (reportes; fuera de EP3 inmediato) |
 
 Fórmula de la rúbrica: (funcionalidades implementadas y operativas ÷ total del alcance) × 100.
 
 | Total considerado | Cálculo | Resultado |
 | --- | --- | --- |
-| Alcance EP3 con Kafka admin (F01–F29 + F31–F32) | 28 ÷ 31 | **90,3 %** |
-| Todas las filas de la matriz (F01–F32) | 28 ÷ 32 | **87,5 %** |
+| Alcance EP3 con Kafka admin (F01–F29 + F31–F32) | 29 ÷ 31 | **93,5 %** |
+| Todas las filas de la matriz (F01–F32) | 29 ÷ 32 | **90,6 %** |
 
-Con el alcance EP3 (31) sigue ≥ 90 %. Con el total de 32 filas queda **bajo** el 90 % hasta cerrar al menos una parcial (p. ej. F20 o F31). Cada fila `implementada` debe mantener evidencia verificable.
+Ambos cortes quedan **sobre** el 90 %. Cada fila `implementada` debe mantener evidencia verificable.
 
-**Pendiente:** F20 → captura `20` de **403 por rol** en EC2. F31/F32 → compose de `ms-kafka-admin` + describe en EC2. Capturas EP3 en `evidencias/` (Rabbit, Kafka admin, panel auditoría).
+**Pendiente:** F31/F32 → compose de `ms-kafka-admin` + describe en EC2. Capturas EP3 restantes en `evidencias/` (Rabbit, Kafka admin, panel auditoría).

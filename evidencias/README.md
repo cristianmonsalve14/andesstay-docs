@@ -12,7 +12,7 @@ Capturas y pruebas verificables para [docs#3](https://github.com/cristianmonsalv
 | `02-token-claims.png` | Dashboard con rol y petición `me` → 200 en Network | subida |
 | `03-api-me-200.png` | `GET /api/me` → 200 (Admin) | subida |
 | `04-sin-token-401.png` | Sin Bearer → 401 | subida |
-| `05-cliente-catalog-403.png` | Cliente + acción prohibida → 403 (p. ej. `POST /api/catalog/units` o `GET /api/audit/**`). Ya **no** es el GET del catálogo ([bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47)) | **reemplazar**: la captura actual es del GET units (obsoleto) y además imprime el Bearer |
+| `05-cliente-catalog-403.png` | Cliente + acción prohibida → 403 (p. ej. `POST /api/catalog/units` o `GET /api/audit/**`). Ya **no** es el GET del catálogo ([bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47)) | **subida** 01-12-2026 en EC2 (`54-211-241-28.sslip.io` → Gateway): POST catálogo 403 y GET audit 403; GET catálogo 200; Bearer redactado |
 | `06-logout.png` | Cierre de sesión Microsoft / post-logout | subida |
 
 **Regla para las capturas:** nunca imprimir el token en la consola. Para el 403 usar **DevTools → Network** (petición fallida → Headers/Response) y tapar `Authorization` si aparece.
@@ -43,14 +43,14 @@ El código de EP3 está en `main`. Falta el PNG de cada demo:
 | `17-retry-ack.png` | Salida de `mvn test -Dtest=ReliableDeliveryTest` con `RETRY attempt=1/3 … 3/3`, `NACK … reasonKind=exhausted` y los 11 tests en verde | [notify#18](https://github.com/HeOlivares/andesstay-ms-notify/pull/18) |
 | `18-panel-auditoria.png` | Panel `/auditoria` con un usuario Auditor o Admin | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
 | `19-kafka-auditoria.png` | Crear/cambiar una reserva y ver el evento nuevo en `GET /api/audit/events` (prueba de punta a punta) | [audit#3](https://github.com/RolandoLillo/andesstay-ms-audit/pull/3) |
-| `20-gateway-curls.png` | Gateway: health 200, `/api/me` 401, ruta inexistente 404, y **403 por rol** (p. ej. Cliente → `POST /api/catalog/**` o Cliente → audit). Cliente `GET` catálogo = 200 tras [bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47) | [infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14) |
+| `20-gateway-curls.png` | Gateway: health 200, `/api/me` 401, ruta inexistente 404, y **403 por rol** (p. ej. Cliente → `POST /api/catalog/**` o Cliente → audit). Cliente `GET` catálogo = 200 tras [bff#47](https://github.com/HeOlivares/andesstay-ms-bff/pull/47) | [infra#14](https://github.com/RolandoLillo/andesstay-infra/pull/14) · **subida** 01-12-2026 (misma evidencia EC2 que `05`; 404 de ruta desconocida verificado aparte) |
 | `22-kafka-admin-describe.png` | `GET /api/topics/reservations.events` y/o `GET /api/consumer-groups/{id}` desde red interna (8086; no Gateway) | [kafka-admin#2](https://github.com/HeOlivares/andesstay-ms-kafka-admin/pull/2) · pendiente compose/EC2 |
 | `21-audit-seed-limpieza.txt` | Seed duplicado de auditoría corregido y limpiado en la EC2 (281 → 21 filas; el panel pasa de 42 a 3 incidencias) | [audit#5](https://github.com/RolandoLillo/andesstay-ms-audit/pull/5), [audit#6](https://github.com/RolandoLillo/andesstay-ms-audit/pull/6) · **subida** |
 
 Notas:
 - `13-dlq` demuestra el camino de **error no recuperable** (mensaje inválido → DLQ directo). Los **reintentos** ante un error recuperable solo se ejercitan en los tests (`17`): hoy ningún sender real lanza `RecoverableDeliveryException`.
 - `16` y `14`/`15` requieren `ms-rabbit-admin` en ejecución. **Aún no está en `compose.yml`**: se levanta aparte (puerto `8085`).
-- `19` y `20` dependen de la prueba que debe ejecutar Rolando (Kafka local y Gateway en AWS). No marcar F20 como `implementada` sin `20`.
+- `19` sigue pendiente de prueba punta a punta Kafka → audit. `20` y `05` ya están con evidencia EC2/Gateway (01-12-2026).
 - Ocultar tokens y contraseñas de RabbitMQ en todas las imágenes.
 
 ### Cómo sacarlas (EC2 o local)
